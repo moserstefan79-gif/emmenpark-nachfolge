@@ -3,6 +3,7 @@ import { useAuth } from '../lib/auth'
 import { supabase } from '../lib/supabase'
 import { useTable, DIMENSIONS, fmtDate, VISIBILITY } from '../lib/db'
 import { PageHeader, Card, Modal, EntityForm, Empty, JsonList } from '../components/ui'
+import { SicherheitRegeln } from './Routinen'
 
 /** Werkzeug 1: Team-Canvas – Auftrag, Ziele, Rollen, Spielregeln, Risiken, Bedürfnisse + Vereinbarungen */
 export function TeamCanvas() {
@@ -38,6 +39,7 @@ export function TeamCanvas() {
           {list.length > 1 && <select value={sel} onChange={(e) => setSel(+e.target.value)}>{list.map((x, i) => <option key={x.id} value={i}>Version {fmtDate(x.version_date)}</option>)}</select>}
           {canEdit && <button className="btn-gold" onClick={async () => { await tc.save({ team, version_date: new Date().toISOString().slice(0, 10), visibility: team === 'GL' ? 'gl' : 'vr', vereinbarungen: [] }); setSel(0) }}>+ Neue Version</button>}
         </>} />
+      <SicherheitRegeln />
       {!draft ? <Card><Empty>Noch kein Team-Canvas für {team}.</Empty></Card> : (
         <>
           <div className="grid gap-3 md:grid-cols-2">

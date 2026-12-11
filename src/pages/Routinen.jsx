@@ -2,6 +2,37 @@ import { useState } from 'react'
 import { useAuth } from '../lib/auth'
 import { useTable, fmtDate, VISIBILITY, quarterOf, DIMENSIONS } from '../lib/db'
 import { PageHeader, Card, Modal, EntityForm, Empty, JsonList } from '../components/ui'
+import { GESPRAECHSREGELN, ARBEITSABKOMMEN_DEFAULT, FRAGEN_DIE_WIRKEN, FEHLER_TYPEN, SELBSTEINSCHAETZUNG } from '../lib/sicherheit'
+
+/** Aufklappbarer Spickzettel aus dem Playbook Psychologische Sicherheit (nach Edmondson) */
+function Spickzettel({ title, children }) {
+  const [open, setOpen] = useState(false)
+  return (
+    <div className="mb-3 rounded-lg border border-sand bg-cream/60 text-sm">
+      <button type="button" onClick={() => setOpen(!open)} className="flex w-full items-center justify-between px-3 py-2 text-left font-semibold text-forest">
+        <span>{title}</span><span className="text-xs text-inkSoft">{open ? 'einklappen' : 'aufklappen'}</span>
+      </button>
+      {open && <div className="border-t border-sand px-3 py-2">{children}</div>}
+    </div>
+  )
+}
+export function SicherheitRegeln() {
+  return (
+    <Spickzettel title="Gesprächsregeln für Sicherheit · Fragen, die wirken">
+      <ol className="list-decimal space-y-1 pl-5">{GESPRAECHSREGELN.map(([t, d]) => <li key={t}><span className="font-semibold">{t}.</span> {d}</li>)}</ol>
+      <div className="mt-2 grid gap-1 md:grid-cols-2">{FRAGEN_DIE_WIRKEN.map(([s, q]) => <div key={s}><span className="eyebrow">{s}</span><div>«{q}»</div></div>)}</div>
+      <div className="mt-2 grid gap-1 md:grid-cols-3">{FEHLER_TYPEN.map(([t, d, r]) => <div key={t} className="rounded bg-white/70 p-2"><div className="font-semibold">{t}es Scheitern</div><div className="text-xs text-inkSoft">{d}</div><div className="text-xs">→ {r}</div></div>)}</div>
+      <p className="mt-2 text-xs text-inkSoft">Nach Amy C. Edmondson, «Die angstfreie Organisation» – eigene Übertragung (Playbook Psychologische Sicherheit).</p>
+    </Spickzettel>
+  )
+}
+export function SicherheitSelbstcheck() {
+  return (
+    <Spickzettel title="Selbsteinschätzung für Führende – Quartals-Check (vor dem Review still für sich beantworten)">
+      {SELBSTEINSCHAETZUNG.map(([t, qs]) => <div key={t} className="mb-2"><div className="font-semibold">{t}</div><ul className="list-disc pl-5 text-xs">{qs.map((q) => <li key={q}>{q}</li>)}</ul></div>)}
+    </Spickzettel>
+  )
+}
 
 /** Werkzeug 3: Review & Erfolgscheck – drei Fragen, alle drei Monate */
 export function Reviews() {
@@ -39,6 +70,7 @@ export function Reviews() {
       </div>
       <Modal open={!!edit} title="Review & Erfolgscheck" onClose={() => setEdit(null)} wide>
         {edit && <>
+          <SicherheitSelbstcheck />
           <EntityForm fields={fields} initial={edit} onSubmit={async (v) => { await rv.save({ ...v, entscheide }); setEdit(null) }} onDelete={async (id) => { await rv.remove(id); setEdit(null) }} />
           <div className="mt-4 border-t border-sand pt-3">
             <label>Entscheide für die nächste Etappe (fortführen · weglassen · neu probieren)</label>
@@ -64,7 +96,7 @@ export function Retros() {
     { name: 'retro_date', label: 'Datum', type: 'date', half: true, required: true },
     { name: 'moderator_id', label: 'Moderation (idealerweise nicht der Inhaber)', type: 'profile', half: true },
     { name: 'visibility', label: 'Sichtbarkeit', type: 'select', half: true, options: VISIBILITY },
-    { name: 'arbeitsabkommen', label: 'Arbeitsabkommen (3–5 Spielregeln)', type: 'textarea', rows: 2, hint: 'Ich-Form statt Etiketten · keine Schuldigen · was hier gesagt wird, bleibt im Raum · keine Handys.' },
+    { name: 'arbeitsabkommen', label: 'Arbeitsabkommen (3–5 Spielregeln)', type: 'textarea', rows: 2, hint: 'Vorbelegt mit den fünf Gesprächsregeln für Sicherheit – anpassen, aber nicht streichen.' },
     { name: 'gut', label: '1 · Sammeln – was war gut?', type: 'textarea' },
     { name: 'schwierig', label: '1 · Sammeln – was war schwierig?', type: 'textarea' },
     { name: 'themen', label: '2 · Bündeln – welche Themen tauchen immer wieder auf?', type: 'textarea' },
@@ -74,7 +106,7 @@ export function Retros() {
     <div>
       <PageHeader eyebrow="Werkzeug 4" title="Retrospektiven"
         intro="Im Unterschied zum Review geht es hier um das Wie: Wie erleben wir unsere Zusammenarbeit, unsere Sitzungen, unsere Entscheidungen? 60–90 Minuten, alle vier bis acht Wochen, immer derselbe Ablauf: Check-in, Sammeln, Bündeln, Vertiefen, kleine Experimente."
-        actions={<button className="btn-gold" onClick={() => open({ team: 'GL', retro_date: new Date().toISOString().slice(0, 10), visibility: 'gl', checkin: [], experimente: [] })}>+ Retrospektive</button>} />
+        actions={<button className="btn-gold" onClick={() => open({ team: 'GL', retro_date: new Date().toISOString().slice(0, 10), visibility: 'gl', arbeitsabkommen: ARBEITSABKOMMEN_DEFAULT, checkin: [], experimente: [] })}>+ Retrospektive</button>} />
       <div className="grid gap-3 md:grid-cols-2">
         {rt.rows.length ? rt.rows.map((r) => (
           <button key={r.id} onClick={() => open(r)} className="card p-4 text-left hover:shadow-md">
@@ -87,6 +119,7 @@ export function Retros() {
       </div>
       <Modal open={!!edit} title="Retrospektive" onClose={() => setEdit(null)} wide>
         {edit && <>
+          <SicherheitRegeln />
           <div className="mb-3"><label>Check-in – ein Wort pro Person</label>
             <JsonList value={checkin} onChange={setCheckin} addLabel="Person" columns={[{ key: 'name', label: 'Name', w: '1fr' }, { key: 'wort', label: 'Wort («voll», «stolz», «durchzogen»)', w: '2fr' }]} /></div>
           <EntityForm fields={fields} initial={edit} onSubmit={async (v) => { await rt.save({ ...v, checkin, experimente: exp }); setEdit(null) }} onDelete={async (id) => { await rt.remove(id); setEdit(null) }} />
