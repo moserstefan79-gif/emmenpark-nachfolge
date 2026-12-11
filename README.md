@@ -27,6 +27,16 @@ Die Rolle wird beim ersten Login über die hinterlegte E-Mail-Adresse zugewiesen
 
 Antworten (`puls_responses`) tragen keinen Personenbezug (kein Profil, keine E-Mail, keine IP). Die Tabelle hat keine Lese-Policy – auch der VR kann Rohantworten nicht lesen; `puls_results()` liefert ausschliesslich Mittelwerte, Verteilungen und zufällig gemischte Freitexte, und erst ab `min_responses`. Das öffentliche Formular nutzt nur `puls_get()`/`puls_submit()` mit dem Token des Laufs. Startkatalog: Items in Anlehnung an Edmondson (1999)/PsySafety-Check, WHO-5 und eigene Fragen – an der Klausur April 2027 mit der GL validieren.
 
+### Strategie (nach Grünig/Kühn, «Strategieplanungsprozess»)
+- **Strategieprozess**: 6 Schritte, 23 Unterschritte mit empfohlenen Tools und Emmenpark-Hinweisen; Status, Verantwortung, Resultat je Unterschritt.
+- **Leitbild & Gesamtstrategie**: Leitbild (Mission, Vision, Tätigkeitsgebiet, oberste Ziele/Werte), Matrix der Gesamtoptionen (Grundidee, Stossrichtung je Geschäft, Vor-/Nachteile), Gesamtstrategie in der Struktur nach Kap. 14.
+- **Strategische Geschäfte**: Geschäftsbereiche (Gastronomie 1881, Events, Catering) mit Portfolio (Attraktivität × Stärke), generischer Strategie, Geschäftsstrategie (Kap. 24) und Analysen je Geschäft.
+- **Analysen, Ziele & Projekte**: strukturierte Analysen (PESTEL, Szenarien, SWOT/TOWS, Erfolgsfaktoren, Fünf Kräfte, strategische Gruppen, Marktsegmente, Blue Ocean, Materialität), Ziele in vier Kategorien mit BSC-Perspektive und Zwischenzielen, Projekte mit Meilenstein-Verknüpfung.
+
+### Kultur (nach Edmondson und Permantier)
+- Gesprächsregeln für Sicherheit im Team-Canvas, Spickzettel in Retros/Reviews, Selbsteinschätzung für Führende (`src/lib/sicherheit.js`).
+- Puls-Katalog «Unternehmer-Check» (6 Aspekte, Skala 1–10, Folgefrage); Empowerment-Check (Kompetenz, Einfluss, Bedeutsamkeit, Selbstbestimmung) im Delegationsmandat.
+
 ## Technik
 
 - Supabase-Projekt `emmenpark-nachfolge` (Region Zürich, eu-central-2): Postgres, Auth, Storage-Bucket `dokumente`

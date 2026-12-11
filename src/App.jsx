@@ -11,6 +11,7 @@ import Zieltreppe from './pages/Zieltreppe'
 import { TeamCanvas, NfCanvas } from './pages/Canvas'
 import { Reviews, Retros, Weg12 } from './pages/Routinen'
 import { GLMitglieder, Delegation } from './pages/GL'
+import { StrategieProzess, StrategieGesamt, StrategieGeschaefte, StrategieZiele } from './pages/Strategie'
 import Vsop from './pages/Vsop'
 import MeinBereich from './pages/MeinBereich'
 import Admin from './pages/Admin'
@@ -50,6 +51,10 @@ function Gate() {
         <Route path="instrumente/reviews" element={<Reviews />} />
         <Route path="instrumente/retros" element={<Retros />} />
         <Route path="instrumente/12-monate" element={<Weg12 />} />
+        <Route path="strategie" element={<StrategieProzess />} />
+        <Route path="strategie/gesamt" element={<StrategieGesamt />} />
+        <Route path="strategie/geschaefte" element={<StrategieGeschaefte />} />
+        <Route path="strategie/ziele" element={<StrategieZiele />} />
         <Route path="gl" element={<GLMitglieder />} />
         <Route path="gl/delegation" element={<Delegation />} />
         <Route path="gl/dokumente" element={<GLDokumente />} />

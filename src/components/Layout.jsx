@@ -24,6 +24,12 @@ const NAV = [
     { to: '/instrumente/retros', label: 'Retrospektiven' },
     { to: '/instrumente/12-monate', label: '12-Monats-Weg' },
   ]},
+  { group: 'Strategie', items: [
+    { to: '/strategie', label: 'Strategieprozess', exact: true },
+    { to: '/strategie/gesamt', label: 'Leitbild & Gesamtstrategie' },
+    { to: '/strategie/geschaefte', label: 'Strategische Geschäfte' },
+    { to: '/strategie/ziele', label: 'Analysen, Ziele & Projekte' },
+  ]},
   { group: 'Geschäftsleitung', items: [
     { to: '/gl', label: 'GL-Mitglieder & AKV' },
     { to: '/gl/delegation', label: 'Delegationsmandate' },
