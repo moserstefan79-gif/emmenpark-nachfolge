@@ -90,12 +90,16 @@ export function Delegation() {
     { name: 'start_date', label: 'Start', type: 'date', half: true },
     { name: 'review_date', label: 'Nächstes Review', type: 'date', half: true },
     { name: 'status', label: 'Status', type: 'select', half: true, options: { entwurf: 'Entwurf', vereinbart: 'vereinbart', aktiv: 'aktiv', abgeschlossen: 'abgeschlossen' } },
+    { name: 'emp_kompetenz', label: 'Empowerment-Check 1 · Kompetenz', type: 'textarea', rows: 2, hint: 'Ist die Person gefordert, aber nicht überfordert? Welche Weiterbildung oder Begleitung braucht sie?' },
+    { name: 'emp_einfluss', label: 'Empowerment-Check 2 · Einfluss', type: 'textarea', rows: 2, hint: 'Darf sie wirklich entscheiden – oder holt der Inhaber Entscheide zurück? Welche Entscheide bleiben bewusst beim Inhaber?' },
+    { name: 'emp_bedeutsamkeit', label: 'Empowerment-Check 3 · Bedeutsamkeit', type: 'textarea', rows: 2, hint: 'Sieht sie, was ihre Arbeit bewirkt? Wie und wo wird der Erfolg sichtbar gemacht und gefeiert?' },
+    { name: 'emp_selbstbestimmung', label: 'Empowerment-Check 4 · Selbstbestimmung', type: 'textarea', rows: 2, hint: 'Bestimmt sie das Wie, die Zeit und die Mittel selbst? Wo gibt es flexible Ziele statt Vorgaben?' },
     { name: 'lessons', label: 'Lessons learned aus dem monatlichen Review', type: 'textarea' },
   ]
   return (
     <div>
       <PageHeader eyebrow="Delegations-Pilot" title="Delegationsmandate"
-        intro="Schriftliche Mandate (Ziel, Budget, Entscheidungsspielraum, Reporting) sind der Prüfstein dafür, ob Verantwortung wirklich wandert. Monatliches Review mit den Pilotverantwortlichen; die Delegationsquote wird im Cockpit geführt."
+        intro="Schriftliche Mandate (Ziel, Budget, Entscheidungsspielraum, Reporting) sind der Prüfstein dafür, ob Verantwortung wirklich wandert. Jedes Mandat wird gegen die vier Empowerment-Faktoren geprüft – Kompetenz, Einfluss, Bedeutsamkeit, Selbstbestimmung (Schermuly, nach Permantier). Monatliches Review mit den Pilotverantwortlichen; die Delegationsquote wird im Cockpit geführt."
         actions={isVR && <button className="btn-gold" onClick={() => setEdit({ status: 'entwurf' })}>+ Mandat</button>} />
       <div className="grid gap-3 md:grid-cols-3">
         {dm.rows.length ? dm.rows.map((d) => (

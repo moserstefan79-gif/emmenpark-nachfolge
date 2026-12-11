@@ -4,7 +4,10 @@ import { supabase } from '../lib/supabase'
 import { useTable, fmtDate } from '../lib/db'
 import { PageHeader, Card, Modal, EntityForm, Empty, Stat } from '../components/ui'
 
-const CATS = ['Psychologische Sicherheit', 'Wohlbefinden', 'Zusammenarbeit', 'Führung', 'Nachfolge', 'Freitext']
+const CATS = ['Psychologische Sicherheit', 'Wohlbefinden', 'Zusammenarbeit', 'Führung', 'Nachfolge', 'Menschen', 'Vision', 'Daten', 'Prozesse', 'Umsetzung', 'Probleme & Themen', 'Freitext']
+const FOLLOWUP = 'Was müsste passieren, damit du einen Punkt höher gehst?'
+const scaleLabel = (v, max) => max === 10 ? (v === 1 ? 'gar nicht' : v === 10 ? 'voll und ganz' : '') : SCALE[v - 1]
+const range = (max) => Array.from({ length: max }, (_, k) => k + 1)
 const SCALE = ['trifft gar nicht zu', 'trifft eher nicht zu', 'teils-teils', 'trifft eher zu', 'trifft voll zu']
 
 /** Pulsbefragung: Katalog (VR + GL gemeinsam), Läufe per anonymem Link, Auswertung ab Schwellenwert */
@@ -83,7 +86,8 @@ function RunDetail({ run, onEdit, onChanged }) {
 
   const byCat = {}
   ;(res?.items ?? []).forEach((i) => { (byCat[i.category] ??= []).push(i) })
-  const tone = (m) => m >= 4 ? 'bg-forest' : m >= 3 ? 'bg-gold' : 'bg-red-600'
+  const max = res?.scale_max ?? 5
+  const tone = (m) => (m / max) >= 0.8 ? 'bg-forest' : (m / max) >= 0.6 ? 'bg-gold' : 'bg-red-600'
   const prevMean = (item_id) => hist.length ? hist[hist.length - 1].items.find((x) => x.item_id === item_id)?.mean : null
 
   return (
@@ -105,8 +109,8 @@ function RunDetail({ run, onEdit, onChanged }) {
         <>
           <div className="grid grid-cols-3 gap-3">
             <Stat label="Antworten" value={res.n} />
-            <Stat label="Gesamtmittel" value={(res.items.reduce((a, i) => a + Number(i.mean || 0), 0) / Math.max(1, res.items.length)).toFixed(2)} sub="Skala 1–5, negativ gepolte Items umgerechnet" />
-            <Stat label="Tiefster Wert" value={Math.min(...res.items.map((i) => Number(i.mean))).toFixed(2)} sub={res.items.slice().sort((a, b) => a.mean - b.mean)[0]?.category} tone={Math.min(...res.items.map((i) => Number(i.mean))) < 3 ? 'text-red-700' : undefined} />
+            <Stat label="Gesamtmittel" value={(res.items.reduce((a, i) => a + Number(i.mean || 0), 0) / Math.max(1, res.items.length)).toFixed(2)} sub={`Skala 1–${max}, negativ gepolte Items umgerechnet`} />
+            <Stat label="Tiefster Wert" value={Math.min(...res.items.map((i) => Number(i.mean))).toFixed(2)} sub={res.items.slice().sort((a, b) => a.mean - b.mean)[0]?.category} tone={Math.min(...res.items.map((i) => Number(i.mean))) / max < 0.6 ? 'text-red-700' : undefined} />
           </div>
           {Object.entries(byCat).map(([cat, items]) => (
             <Card key={cat} eyebrow={cat} title={`Ø ${(items.reduce((a, i) => a + Number(i.mean), 0) / items.length).toFixed(2)}`}>
@@ -117,7 +121,7 @@ function RunDetail({ run, onEdit, onChanged }) {
                     <div className="flex items-start justify-between gap-3"><span>{i.nr}. {i.text}{i.reverse && <span className="text-xs text-inkSoft"> (umgepolt)</span>}</span>
                       <span className="whitespace-nowrap font-semibold">{Number(i.mean).toFixed(2)}{pm != null && <span className={`ml-1 text-xs ${i.mean - pm >= 0 ? 'text-forest' : 'text-red-700'}`}>{i.mean - pm >= 0 ? '▲' : '▼'} {Math.abs(i.mean - pm).toFixed(2)}</span>}</span></div>
                     <div className="mt-1 flex h-2 overflow-hidden rounded-full bg-sand">
-                      {[1, 2, 3, 4, 5].map((v) => { const c = i.dist?.[v] ?? 0; return c ? <div key={v} title={`${SCALE[v - 1]}: ${c}`} style={{ width: `${(c / i.n) * 100}%`, opacity: 0.35 + v * 0.13 }} className={tone(i.mean)} /> : null })}
+                      {range(max).map((v) => { const c = i.dist?.[v] ?? 0; return c ? <div key={v} title={`${v}: ${c}`} style={{ width: `${(c / i.n) * 100}%`, opacity: 0.3 + (v / max) * 0.7 }} className={tone(i.mean)} /> : null })}
                     </div>
                   </div>
                 )
@@ -126,11 +130,11 @@ function RunDetail({ run, onEdit, onChanged }) {
           ))}
           {res.comments?.length > 0 && (
             <Card eyebrow="Freitext" title="Stimmen aus dem Team (gemischt, anonym)">
-              {res.comments.map((c, k) => <div key={k} className="border-b border-sand/70 py-2 text-sm italic">«{c.text}»</div>)}
+              {res.comments.map((c, k) => <div key={k} className="border-b border-sand/70 py-2 text-sm">{c.nr && <span className="mr-2 text-xs text-goldSoft">zu {c.nr}.</span>}<span className="italic">«{c.text}»</span></div>)}
             </Card>
           )}
           {hist.length > 0 && <p className="text-xs text-inkSoft">Trend gegenüber «{hist[hist.length - 1].title}» ({fmtDate(hist[hist.length - 1].opens_at)}).</p>}
-          <p className="text-xs text-inkSoft">Lesehilfe: ≥ 4.0 stabil · 3.0–3.9 beobachten · &lt; 3.0 im nächsten Review besprechen. Ergebnisse gehören dem Team – im Review & Erfolgscheck gemeinsam anschauen, nicht als Einzelbeurteilung verwenden.</p>
+          <p className="text-xs text-inkSoft">Lesehilfe: {max === 10 ? '≥ 8 stabil · 6–7.9 beobachten · < 6 im nächsten Review besprechen – und bei jedem Aspekt die Folgefrage lesen: Was müsste passieren für einen Punkt mehr?' : '≥ 4.0 stabil · 3.0–3.9 beobachten · < 3.0 im nächsten Review besprechen.'} Ergebnisse gehören dem Team – im Review & Erfolgscheck gemeinsam anschauen, nicht als Einzelbeurteilung verwenden.</p>
         </>
       )}
     </div>
@@ -148,20 +152,22 @@ function Katalog({ templates }) {
     { name: 'nr', label: 'Nr.', type: 'number', half: true, required: true },
     { name: 'category', label: 'Kategorie', type: 'select', half: true, required: true, options: Object.fromEntries(CATS.map((c) => [c, c])) },
     { name: 'text', label: 'Aussage (Ich-Form, ein Gedanke pro Item)', type: 'textarea', required: true, rows: 2 },
-    { name: 'type', label: 'Typ', type: 'select', half: true, options: { scale: 'Skala 1–5', text: 'Freitext' } },
+    { name: 'type', label: 'Typ', type: 'select', half: true, options: { scale: 'Skala', text: 'Freitext' } },
     { name: 'reverse', label: 'Negativ gepolt (wird umgerechnet)', type: 'checkbox', half: true },
+    { name: 'followup', label: 'Folgefrage «+1 Punkt» stellen', type: 'checkbox', half: true },
     { name: 'source', label: 'Quelle / Anlehnung', type: 'text', half: true },
     { name: 'active', label: 'Aktiv', type: 'checkbox', half: true },
   ]
   const tFields = [
     { name: 'title', label: 'Titel', type: 'text', required: true },
     { name: 'description', label: 'Beschreibung / Hinweise für Teilnehmende', type: 'textarea' },
+    { name: 'scale_max', label: 'Skala', type: 'select', half: true, options: { 5: '1–5 (trifft zu)', 10: '1–10 (Einschätzung)' }, hint: 'Nach dem ersten Lauf nicht mehr ändern.' },
     { name: 'active', label: 'Aktiv', type: 'checkbox', half: true },
   ]
   return (
     <div className="grid gap-4 lg:grid-cols-5">
       <div className="lg:col-span-2 space-y-3">
-        <Card eyebrow="Vorlagen" title="Fragenkataloge" actions={<button className="btn-gold text-xs" onClick={() => setEditT({ active: true, created_by: profile?.id })}>+ Katalog</button>}>
+        <Card eyebrow="Vorlagen" title="Fragenkataloge" actions={<button className="btn-gold text-xs" onClick={() => setEditT({ active: true, created_by: profile?.id, scale_max: 5 })}>+ Katalog</button>}>
           {templates.rows.map((x) => (
             <button key={x.id} onClick={() => setSel(x.id)} className={`block w-full border-b border-sand/70 py-2 text-left text-sm hover:bg-cream ${t?.id === x.id ? 'bg-cream' : ''}`}>
               <div className="font-semibold">{x.title} {!x.active && <span className="chip bg-sand">inaktiv</span>}</div><div className="text-xs text-inkSoft line-clamp-2">{x.description}</div>
@@ -180,7 +186,7 @@ function Katalog({ templates }) {
       </div>
       <div className="lg:col-span-3">
         {t ? (
-          <Card eyebrow={`${items.rows.filter((i) => i.active).length} aktive Items`} title={t.title} actions={<div className="flex gap-1"><button className="btn-ghost text-xs" onClick={() => setEditT(t)}>Katalog bearbeiten</button><button className="btn-gold text-xs" onClick={() => setEdit({ template_id: t.id, nr: items.rows.length + 1, type: 'scale', category: CATS[0], active: true, reverse: false })}>+ Item</button></div>}>
+          <Card eyebrow={`${items.rows.filter((i) => i.active).length} aktive Items · Skala 1–${t.scale_max ?? 5}`} title={t.title} actions={<div className="flex gap-1"><button className="btn-ghost text-xs" onClick={() => setEditT(t)}>Katalog bearbeiten</button><button className="btn-gold text-xs" onClick={() => setEdit({ template_id: t.id, nr: items.rows.length + 1, type: 'scale', category: CATS[0], active: true, reverse: false, followup: t.scale_max === 10 })}>+ Item</button></div>}>
             <p className="mb-3 text-sm text-inkSoft">{t.description}</p>
             {CATS.filter((c) => items.rows.some((i) => i.category === c)).map((c) => (
               <div key={c} className="mb-3">
@@ -188,7 +194,7 @@ function Katalog({ templates }) {
                 {items.rows.filter((i) => i.category === c).map((i) => (
                   <button key={i.id} onClick={() => setEdit(i)} className={`block w-full border-b border-sand/70 py-1.5 text-left text-sm hover:bg-cream ${!i.active ? 'opacity-50 line-through' : ''}`}>
                     <span className="font-semibold text-goldSoft">{i.nr}.</span> {i.text}
-                    <span className="ml-2 text-xs text-inkSoft">{i.type === 'text' ? 'Freitext' : 'Skala'}{i.reverse ? ' · negativ gepolt' : ''}{i.source ? ' · ' + i.source : ''}</span>
+                    <span className="ml-2 text-xs text-inkSoft">{i.type === 'text' ? 'Freitext' : `Skala 1–${t.scale_max ?? 5}`}{i.reverse ? ' · negativ gepolt' : ''}{i.followup ? ' · Folgefrage' : ''}{i.source ? ' · ' + i.source : ''}</span>
                   </button>
                 ))}
               </div>
@@ -211,6 +217,7 @@ export function PulsForm({ token }) {
   const [err, setErr] = useState(null)
   useEffect(() => { supabase.rpc('puls_get', { p_token: token }).then(({ data }) => setData(data ?? null)) }, [token])
   const items = data?.items ?? []
+  const fmax = data?.run?.scale_max ?? 5
   const scaleItems = items.filter((i) => i.type === 'scale')
   const missing = scaleItems.filter((i) => !answers[i.id]).length
   const submit = async (e) => {
@@ -240,9 +247,12 @@ export function PulsForm({ token }) {
               <div className="card p-4">
                 <div className="text-sm font-semibold">{i.text}</div>
                 {i.type === 'scale' ? (
-                  <div className="mt-3 grid grid-cols-5 gap-1">
-                    {[1, 2, 3, 4, 5].map((v) => <button type="button" key={v} onClick={() => setAnswers({ ...answers, [i.id]: v })} className={`rounded-md border px-1 py-2 text-xs ${answers[i.id] === v ? 'border-forest bg-forest text-white' : 'border-sand bg-white text-ink hover:bg-cream'}`}><div className="text-base font-bold">{v}</div><div className="hidden sm:block">{SCALE[v - 1]}</div></button>)}
-                  </div>
+                  <>
+                    <div className={`mt-3 grid gap-1 ${fmax === 10 ? 'grid-cols-10' : 'grid-cols-5'}`}>
+                      {range(fmax).map((v) => <button type="button" key={v} onClick={() => setAnswers({ ...answers, [i.id]: v })} className={`rounded-md border px-1 py-2 text-xs ${answers[i.id] === v ? 'border-forest bg-forest text-white' : 'border-sand bg-white text-ink hover:bg-cream'}`}><div className="text-base font-bold">{v}</div><div className="hidden sm:block">{scaleLabel(v, fmax)}</div></button>)}
+                    </div>
+                    {i.followup && <div className="mt-3"><div className="text-xs font-semibold text-goldSoft">{FOLLOWUP}</div><textarea className="mt-1" rows={2} value={comments[i.id] ?? ''} onChange={(e) => setComments({ ...comments, [i.id]: e.target.value })} placeholder="konkret, aus deiner Erfahrung – optional" /></div>}
+                  </>
                 ) : <textarea className="mt-2" rows={3} value={comments[i.id] ?? ''} onChange={(e) => setComments({ ...comments, [i.id]: e.target.value })} placeholder="optional" />}
               </div>
             </div>
