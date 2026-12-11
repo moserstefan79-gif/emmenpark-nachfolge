@@ -31,14 +31,28 @@ export default function DocList({ meetingId = null, defaultCategory = 'sonstiges
     } catch (ex) { setErr(ex.message) } finally { setBusy(false); if (fileRef.current) fileRef.current.value = '' }
   }
   const open = async (d) => {
+    if (d.storage_path?.startsWith('db:')) {
+      // In der Datenbank abgelegtes Dokument: bytea kommt als Hex-String (\x…)
+      const { data, error } = await supabase.from('document_blobs').select('mime,data').eq('document_id', d.id).single()
+      if (error) return setErr(error.message)
+      const hex = String(data.data).replace(/^\\x/, '')
+      const bytes = new Uint8Array(hex.length / 2)
+      for (let i = 0; i < bytes.length; i++) bytes[i] = parseInt(hex.substr(i * 2, 2), 16)
+      const url = URL.createObjectURL(new Blob([bytes], { type: data.mime }))
+      const a = document.createElement('a'); a.href = url; a.download = d.file_name || d.title; a.click()
+      setTimeout(() => URL.revokeObjectURL(url), 10000)
+      return
+    }
     const { data, error } = await supabase.storage.from(BUCKET).createSignedUrl(d.storage_path, 300)
     if (error) return setErr(error.message)
     window.open(data.signedUrl, '_blank')
   }
   const del = async (d) => {
     if (!confirm(`«${d.title}» löschen?`)) return
-    const { error } = await supabase.storage.from(BUCKET).remove([d.storage_path])
-    if (error) return setErr('Datei konnte nicht gelöscht werden: ' + error.message)
+    if (!d.storage_path?.startsWith('db:')) {
+      const { error } = await supabase.storage.from(BUCKET).remove([d.storage_path])
+      if (error) return setErr('Datei konnte nicht gelöscht werden: ' + error.message)
+    }
     await docs.remove(d.id)
   }
 
