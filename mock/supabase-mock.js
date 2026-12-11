@@ -19,6 +19,14 @@ db.strat_analyses=[{id:'a-1',kind:'swot',business_id:null,title:'SWOT Emmenpark 
 db.strat_options=[{id:'o-1',business_id:null,title:'Fokus Kantine & Catering',grundidee:'Kernkompetenz Küche.',stossrichtungen:[{geschaeft:'Gastronomie 1881 Kantine',richtung:'halten'},{geschaeft:'Events',richtung:'halten'},{geschaeft:'Catering',richtung:'ausbauen'}],vorteile:'Tragbar ohne Inhaber',nachteile:'Wachstum begrenzt',bewertung:4,chosen:true,sort:1}]
 db.strat_goals=[{id:'g-1',business_id:null,category:'finanzen',text:'EBITA-Marge 8 %',messgroesse:'EBITA %',ist:'6.7',zielwert:'8',horizont:'2030',bsc:'finanzen',zwischenziele:[{jahr:'2028',wert:'7.2'}],sort:1}]
 db.strat_projects=[]
+db.ws_sessions=[{id:'ws-1',kind:'wertetarget',title:'Wertetarget Emmenpark',intro:'Drei Werte wählen.',token:'cccccc123456789012',status:'offen',settings:{values:3},created_at:'2027-05-01'},{id:'ws-2',kind:'voting',title:'Handlungsfelder',intro:'Drei Punkte.',token:'dddddd123456789012',status:'offen',settings:{points:3},created_at:'2027-04-30'},{id:'ws-3',kind:'geschichten',title:'Zehn Geschichten',intro:'Erzähl.',token:'eeeeee123456789012',status:'offen',settings:{},created_at:'2027-04-29'}]
+db.ws_items=[{id:'wi-1',session_id:'ws-2',nr:1,text:'Delegation',active:true},{id:'wi-2',session_id:'ws-2',nr:2,text:'Kommunikation',active:true},{id:'wi-3',session_id:'ws-3',nr:1,text:'Gästegeschichte',hint:'Ein Gast',active:true}]
+db.ws_entries=[{session_id:'ws-1',payload:{values:[{field:'sicherheit',label:'Ordnung'},{field:'zugehoerigkeit',label:'Familie'},{field:'beitrag',label:'Fairness'}]}},{session_id:'ws-1',payload:{values:[{field:'sicherheit',label:'Ordnung'},{field:'wachstum',label:'Neugier'}]}},{session_id:'ws-2',payload:{votes:{'wi-1':2,'wi-2':1}}},{session_id:'ws-3',payload:{title:'Der Apéro',text:'Ein Gast kam zu spät und wir haben trotzdem alles frisch gemacht.',item_id:'wi-3',field:'beitrag'}}]
+function wsResults(id){ const s=db.ws_sessions.find(x=>x.id===id); const es=db.ws_entries.filter(e=>e.session_id===id); let r={}
+  if(s.kind==='wertetarget'){ const f={}, l={}; es.forEach(e=>e.payload.values.forEach(v=>{f[v.field]=(f[v.field]||0)+1; const k=v.label+'|'+v.field; l[k]=(l[k]||0)+1})); r={fields:f,labels:Object.entries(l).map(([k,n])=>({label:k.split('|')[0],field:k.split('|')[1],n})).sort((a,b)=>b.n-a.n)} }
+  else if(s.kind==='voting'){ const p={}; es.forEach(e=>Object.entries(e.payload.votes).forEach(([k,v])=>p[k]=(p[k]||0)+v)); r={items:db.ws_items.filter(i=>i.session_id===id&&i.active).map(i=>({item_id:i.id,nr:i.nr,text:i.text,points:p[i.id]||0})).sort((a,b)=>b.points-a.points)} }
+  else { const f={}; es.forEach(e=>e.payload.field&&(f[e.payload.field]=(f[e.payload.field]||0)+1)); r={stories:es.map(e=>e.payload),fields:f} }
+  return {...r,n:es.length,kind:s.kind} }
 db.strat_overall=[{id:'ov-1',planungsperiode:'2027–2030',status:'entwurf',oberste_ziele:'Eigenständigkeit.'}]
 for (let r=0;r<6;r++){ const a={}; db.puls_items.filter(i=>i.template_id==='t-2').forEach(i=>a[i.id]=1+((r*3+i.nr*2)%10)); db.puls_responses.push({run_id:'r-2',answers:a,comments:{'u-2':'Strategie einmal pro Quartal in der GL erklären.'}}) }
 for (let r=0;r<6;r++){ const a={}; db.puls_items.filter(i=>i.type==='scale').forEach(i=>a[i.id]=1+((r*3+i.nr)%5)); db.puls_responses.push({run_id:'r-1',answers:a,comments:{'i-13':'Die kurzen Dienstags-Briefings.'}}) }
@@ -33,7 +41,7 @@ let session = JSON.parse(localStorage.getItem('mock-session') || 'null')
 const listeners = []
 
 class Q {
-  constructor(table) { this.table = table; this.filters = []; this.orders = []; this.op = 'select'; this.payload = null; this.single = false }
+  constructor(table) { this.table = table; this.filters = []; this.orders = []; this.op = 'select'; this.payload = null; this._single = false }
   select() { if (this.op === 'select') this.op = 'select'; return this }
   eq(k, v) { this.filters.push((r) => r[k] === v); return this }
   in(k, arr) { this.filters.push((r) => arr.includes(r[k])); return this }
@@ -42,8 +50,8 @@ class Q {
   lt(k, v) { this.filters.push((r) => r[k] < v); return this }
   limit(n) { this._limit = n; return this }
   order(col, { ascending = true } = {}) { this.orders.push([col, ascending]); return this }
-  maybeSingle() { this.single = 'maybe'; return this }
-  single() { this.single = true; return this }
+  maybeSingle() { this._single = 'maybe'; return this }
+  single() { this._single = true; return this }
   insert(p) { this.op = 'insert'; this.payload = p; return this }
   update(p) { this.op = 'update'; this.payload = p; return this }
   upsert(p) { this.op = 'upsert'; this.payload = p; return this }
@@ -51,7 +59,7 @@ class Q {
   _rows() { let rows = (db[this.table] ?? []).filter((r) => this.filters.every((f) => f(r))); for (const [c, a] of this.orders.reverse()) rows.sort((x, y) => (x[c] > y[c] ? 1 : x[c] < y[c] ? -1 : 0) * (a ? 1 : -1)); return rows }
   then(res) {
     let data = null, error = null
-    if (this.op === 'select') { let rows = this._rows(); if (this._limit) rows = rows.slice(0, this._limit); data = this.single ? rows[0] ?? null : rows }
+    if (this.op === 'select') { let rows = this._rows(); if (this._limit) rows = rows.slice(0, this._limit); data = this._single ? rows[0] ?? null : rows }
     if (this.op === 'insert') { const row = { id: crypto.randomUUID(), ...this.payload }; (db[this.table] ??= []).push(row); data = row; this._sync() }
     if (this.op === 'update') { const rows = this._rows(); rows.forEach((r) => Object.assign(r, this.payload)); data = rows[0]; this._sync() }
     if (this.op === 'upsert') { const p = this.payload; const ex = (db[this.table] ?? []).find((r) => r.canvas_id === p.canvas_id && r.dimension === p.dimension); if (ex) Object.assign(ex, p); else db[this.table].push({ id: crypto.randomUUID(), ...p }); data = p }
@@ -68,6 +76,9 @@ export function createClient() {
       if (fn === 'puls_get') { const run = db.puls_runs.find(r => r.token === args.p_token && r.status === 'offen'); if (!run) return { data: null }; return { data: { run: { ...run, scale_max: db.puls_templates.find(t=>t.id===run.template_id)?.scale_max ?? 5 }, items: db.puls_items.filter(i => i.template_id === run.template_id && i.active) } } }
       if (fn === 'puls_submit') { const run = db.puls_runs.find(r => r.token === args.p_token); db.puls_responses.push({ run_id: run.id, answers: args.p_answers, comments: args.p_comments }); return { data: true, error: null } }
       if (fn === 'puls_results') return { data: pulsResults(args.p_run_id), error: null }
+      if (fn === 'ws_get') { const s = db.ws_sessions.find(x => x.token === args.p_token && x.status === 'offen'); if (!s) return { data: null }; return { data: { session: s, items: db.ws_items.filter(i => i.session_id === s.id && i.active) } } }
+      if (fn === 'ws_submit') { const s = db.ws_sessions.find(x => x.token === args.p_token); db.ws_entries.push({ session_id: s.id, payload: args.p_payload }); return { data: true, error: null } }
+      if (fn === 'ws_results') return { data: wsResults(args.p_session_id), error: null }
       return { data: null, error: { message: 'unknown rpc ' + fn } }
     },
     auth: {

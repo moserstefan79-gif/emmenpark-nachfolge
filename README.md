@@ -37,6 +37,11 @@ Antworten (`puls_responses`) tragen keinen Personenbezug (kein Profil, keine E-M
 - Gesprächsregeln für Sicherheit im Team-Canvas, Spickzettel in Retros/Reviews, Selbsteinschätzung für Führende (`src/lib/sicherheit.js`).
 - Puls-Katalog «Unternehmer-Check» (6 Aspekte, Skala 1–10, Folgefrage); Empowerment-Check (Kompetenz, Einfluss, Bedeutsamkeit, Selbstbestimmung) im Delegationsmandat.
 
+### Werkstatt (Workshop-Bausteine)
+- Wertetarget (drei Top-Werte im Kreis der sechs Bedürfnisfelder, Heatmap), Punkte verteilen (Dot-Voting), Geschichten sammeln – anonym per Link `/w/<token>` ohne Login, Aggregation nur über `ws_results()` (Mitglieder), keine Einzelbeiträge lesbar.
+- Workshop-Modus `/workshop/<id>`: Vollbild für den Beamer mit QR-Code (`qrcode`), Live-Resultat alle 5 s, Resultat ausblendbar.
+- Seed: drei vorbereitete Sessions für den Werteprozess (Wertetarget, zehn Geschichten, Handlungsfelder).
+
 ## Technik
 
 - Supabase-Projekt `emmenpark-nachfolge` (Region Zürich, eu-central-2): Postgres, Auth, Storage-Bucket `dokumente`

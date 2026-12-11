@@ -1,4 +1,4 @@
-import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom'
+import { BrowserRouter, Routes, Route, Navigate, useParams } from 'react-router-dom'
 import { AuthProvider, useAuth } from './lib/auth'
 import Layout from './components/Layout'
 import Login from './pages/Login'
@@ -17,12 +17,17 @@ import Vsop from './pages/Vsop'
 import MeinBereich from './pages/MeinBereich'
 import Admin from './pages/Admin'
 import Puls, { PulsForm } from './pages/Puls'
+import Werkstatt, { WerkstattForm, WorkshopMode } from './pages/Werkstatt'
+
+function WorkshopRoute() { const { id } = useParams(); return <WorkshopMode id={id} /> }
 
 function Gate() {
   const { session, profile, isVR, isAdmin, signOut } = useAuth()
   // Öffentliche Puls-Route ohne Login
   const m = window.location.pathname.match(/^\/puls\/([a-f0-9]{12,})$/)
   if (m) return <PulsForm token={m[1]} />
+  const w = window.location.pathname.match(/^\/w\/([a-f0-9]{12,})$/)
+  if (w) return <WerkstattForm token={w[1]} />
   if (session === undefined || (session && !profile)) return <div className="flex min-h-screen items-center justify-center text-inkSoft">Lade …</div>
   if (!session) return <Login />
   if (profile?.missing) return (
@@ -38,6 +43,7 @@ function Gate() {
   const AD = ({ children }) => (isAdmin ? children : <Navigate to="/" />)
   return (
     <Routes>
+      <Route path="workshop/:id" element={<WorkshopRoute />} />
       <Route element={<Layout />}>
         <Route index element={<Dashboard />} />
         <Route path="meilensteine" element={<Meilensteine />} />
@@ -61,6 +67,7 @@ function Gate() {
         <Route path="gl/dokumente" element={<GLDokumente />} />
         <Route path="gl/puls" element={<Puls />} />
         <Route path="gl/kultur" element={<Kultur />} />
+        <Route path="gl/werkstatt" element={<Werkstatt />} />
         <Route path="vsop" element={<VR><Vsop /></VR>} />
         <Route path="admin/mitglieder" element={<AD><Admin /></AD>} />
         <Route path="*" element={<Navigate to="/" />} />
