@@ -28,6 +28,7 @@ const NAV = [
     { to: '/gl', label: 'GL-Mitglieder & AKV' },
     { to: '/gl/delegation', label: 'Delegationsmandate' },
     { to: '/gl/dokumente', label: 'GL-Dokumente' },
+    { to: '/gl/puls', label: 'Pulsbefragung' },
   ]},
   { group: 'Beteiligung', vr: true, items: [
     { to: '/vsop', label: 'VSOP-Programm' },

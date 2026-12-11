@@ -17,10 +17,15 @@ Begleitet den Nachfolgeprozess der Emmenpark AG entlang der vier Hebel aus «Nac
 | Instrumente | Zieltreppe · Team-Canvas · Nachfolgefähigkeits-Canvas · Review & Erfolgscheck · Retrospektiven · 12-Monats-Weg | alle (Sichtbarkeit) |
 | GL | Mitglieder & AKV, Stellvertretungsmatrix, Rollenwahl (Opting-in), Delegationsmandate, GL-Dokumente | GL + VR |
 | VSOP | Parameter, Szenarien (Low/Base/High), Teilnehmende, Vesting, Ereignisregister | VR (Teilnehmende sehen nur sich) |
+| Pulsbefragung | Fragenkatalog (VR + GL bearbeiten gemeinsam), Läufe per anonymem Link ohne Login (`/puls/<token>`), Auswertung nur aggregiert und erst ab Schwellenwert (Standard 5), Trend zum Vorlauf, Freitexte gemischt | Katalog: alle Mitglieder · Läufe starten: VR · Antworten: jede Person mit Link |
 | Administration | Mitglieder, Rollen, E-Mail-Adressen | Admin |
 
 Rollen: `admin` (alles) · `eigentuemer` / `vr` (VR-Bereich, VSOP-Beschlüsse, Dokumente «nur VR») · `gl` (GL-Bereich, freigegebene Dokumente, eigene AKV).
 Die Rolle wird beim ersten Login über die hinterlegte E-Mail-Adresse zugewiesen (Trigger auf `auth.users`).
+
+### Pulsbefragung – Datenschutz by design
+
+Antworten (`puls_responses`) tragen keinen Personenbezug (kein Profil, keine E-Mail, keine IP). Die Tabelle hat keine Lese-Policy – auch der VR kann Rohantworten nicht lesen; `puls_results()` liefert ausschliesslich Mittelwerte, Verteilungen und zufällig gemischte Freitexte, und erst ab `min_responses`. Das öffentliche Formular nutzt nur `puls_get()`/`puls_submit()` mit dem Token des Laufs. Startkatalog: Items in Anlehnung an Edmondson (1999)/PsySafety-Check, WHO-5 und eigene Fragen – an der Klausur April 2027 mit der GL validieren.
 
 ## Technik
 

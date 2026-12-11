@@ -18,6 +18,7 @@ export default function Dashboard() {
   const next = open.filter((m) => m.due_date >= now).slice(0, 6)
   const mine = open.filter((m) => m.owner_id === profile?.id).slice(0, 5)
   const upcoming = meetings.rows.filter((m) => m.date >= now).slice(0, 4)
+  const puls = useTable('puls_runs', { order: { column: 'created_at', ascending: false }, filter: (q) => q.eq('status', 'offen') })
   const done = ms.rows.filter((m) => m.status === 'erledigt').length
 
   return (
@@ -74,6 +75,7 @@ export default function Dashboard() {
               </div>
             )) : <Empty>Keine Sitzungen geplant.</Empty>}
           </Card>
+          {puls.rows.length > 0 && <Card eyebrow="Frühindikator" title="Offene Pulsbefragung" actions={<Link className="btn-ghost text-xs" to="/gl/puls">→</Link>}>{puls.rows.map((r) => <div key={r.id} className="py-1 text-sm"><span className="font-semibold">{r.title}</span> <span className="text-xs text-inkSoft">· {r.target_group}</span></div>)}</Card>}
           <Card eyebrow="Mein Bereich" title="Meine Aufgaben" actions={<Link className="btn-ghost text-xs" to="/mein-bereich">→</Link>}>
             {mine.length ? mine.map((m) => <div key={m.id} className="border-b border-sand/70 py-1.5 text-sm">{m.nr} {m.title} <span className="text-xs text-inkSoft">· {fmtDate(m.due_date)}</span></div>) : <Empty>Keine offenen Aufgaben.</Empty>}
           </Card>

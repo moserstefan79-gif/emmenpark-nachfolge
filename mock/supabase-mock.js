@@ -2,6 +2,19 @@
 import seed from './data.json'
 
 const db = JSON.parse(JSON.stringify(seed))
+// Puls-Mockdaten
+const TPL='t-1'; const CATS=['Psychologische Sicherheit','Wohlbefinden','Zusammenarbeit','Führung','Nachfolge']
+db.puls_templates=[{id:TPL,title:'Teampuls Emmenpark (Entwurf)',description:'Kurzer Puls, ca. 5 Minuten, anonym.',active:true}]
+db.puls_items=Array.from({length:12},(_,k)=>({id:'i-'+(k+1),template_id:TPL,nr:k+1,category:CATS[Math.floor(k/2.5)]??'Nachfolge',text:'Beispielaussage Nr. '+(k+1)+' zur Zusammenarbeit im Team.',type:'scale',reverse:k===11,active:true,source:k<4?'angelehnt an Edmondson (1999)':null}))
+db.puls_items.push({id:'i-13',template_id:TPL,nr:13,category:'Freitext',text:'Was sollten wir beibehalten?',type:'text',reverse:false,active:true})
+db.puls_runs=[{id:'r-1',template_id:TPL,title:'Teampuls Q2 2027',target_group:'GL',token:'abcdef123456789012',opens_at:'2027-05-01',closes_at:'2027-05-15',status:'offen',min_responses:5,intro:'Dieser Puls dauert etwa fünf Minuten und ist anonym.'},
+ {id:'r-0',template_id:TPL,title:'Teampuls Q1 2027',target_group:'GL',token:'zzz',opens_at:'2027-02-01',status:'geschlossen',min_responses:5}]
+db.puls_responses=[]
+for (let r=0;r<6;r++){ const a={}; db.puls_items.filter(i=>i.type==='scale').forEach(i=>a[i.id]=1+((r*3+i.nr)%5)); db.puls_responses.push({run_id:'r-1',answers:a,comments:{'i-13':'Die kurzen Dienstags-Briefings.'}}) }
+for (let r=0;r<5;r++){ const a={}; db.puls_items.filter(i=>i.type==='scale').forEach(i=>a[i.id]=1+((r*2+i.nr)%5)); db.puls_responses.push({run_id:'r-0',answers:a,comments:{}}) }
+function pulsResults(run_id){ const run=db.puls_runs.find(r=>r.id===run_id); const rs=db.puls_responses.filter(r=>r.run_id===run_id); if(rs.length<run.min_responses) return {n:rs.length,min:run.min_responses,locked:true}
+  const items=db.puls_items.filter(i=>i.template_id===run.template_id&&i.type==='scale').map(i=>{const vals=rs.map(r=>i.reverse?6-r.answers[i.id]:r.answers[i.id]); const dist={}; vals.forEach(v=>dist[v]=(dist[v]||0)+1); return {item_id:i.id,nr:i.nr,category:i.category,text:i.text,reverse:i.reverse,mean:(vals.reduce((a,b)=>a+b,0)/vals.length).toFixed(2),n:vals.length,dist}})
+  const comments=rs.flatMap(r=>Object.entries(r.comments).filter(([,v])=>v).map(([k,v])=>({item_id:k,text:v}))); return {n:rs.length,min:run.min_responses,locked:false,items,comments} }
 const me = db.profiles.find((p) => p.email === 'moser.stefan79@gmail.com')
 const USER = { id: 'user-1', email: me.email }
 me.user_id = USER.id
@@ -14,6 +27,9 @@ class Q {
   eq(k, v) { this.filters.push((r) => r[k] === v); return this }
   in(k, arr) { this.filters.push((r) => arr.includes(r[k])); return this }
   is(k, v) { this.filters.push((r) => r[k] === v); return this }
+  neq(k, v) { this.filters.push((r) => r[k] !== v); return this }
+  lt(k, v) { this.filters.push((r) => r[k] < v); return this }
+  limit(n) { this._limit = n; return this }
   order(col, { ascending = true } = {}) { this.orders.push([col, ascending]); return this }
   maybeSingle() { this.single = 'maybe'; return this }
   single() { this.single = true; return this }
@@ -24,7 +40,7 @@ class Q {
   _rows() { let rows = (db[this.table] ?? []).filter((r) => this.filters.every((f) => f(r))); for (const [c, a] of this.orders.reverse()) rows.sort((x, y) => (x[c] > y[c] ? 1 : x[c] < y[c] ? -1 : 0) * (a ? 1 : -1)); return rows }
   then(res) {
     let data = null, error = null
-    if (this.op === 'select') { const rows = this._rows(); data = this.single ? rows[0] ?? null : rows }
+    if (this.op === 'select') { let rows = this._rows(); if (this._limit) rows = rows.slice(0, this._limit); data = this.single ? rows[0] ?? null : rows }
     if (this.op === 'insert') { const row = { id: crypto.randomUUID(), ...this.payload }; (db[this.table] ??= []).push(row); data = row; this._sync() }
     if (this.op === 'update') { const rows = this._rows(); rows.forEach((r) => Object.assign(r, this.payload)); data = rows[0]; this._sync() }
     if (this.op === 'upsert') { const p = this.payload; const ex = (db[this.table] ?? []).find((r) => r.canvas_id === p.canvas_id && r.dimension === p.dimension); if (ex) Object.assign(ex, p); else db[this.table].push({ id: crypto.randomUUID(), ...p }); data = p }
@@ -37,6 +53,12 @@ class Q {
 export function createClient() {
   return {
     from: (t) => new Q(t),
+    rpc: async (fn, args) => {
+      if (fn === 'puls_get') { const run = db.puls_runs.find(r => r.token === args.p_token && r.status === 'offen'); if (!run) return { data: null }; return { data: { run, items: db.puls_items.filter(i => i.template_id === run.template_id && i.active) } } }
+      if (fn === 'puls_submit') { const run = db.puls_runs.find(r => r.token === args.p_token); db.puls_responses.push({ run_id: run.id, answers: args.p_answers, comments: args.p_comments }); return { data: true, error: null } }
+      if (fn === 'puls_results') return { data: pulsResults(args.p_run_id), error: null }
+      return { data: null, error: { message: 'unknown rpc ' + fn } }
+    },
     auth: {
       getSession: async () => ({ data: { session } }),
       onAuthStateChange: (cb) => { listeners.push(cb); return { data: { subscription: { unsubscribe() {} } } } },
