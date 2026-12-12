@@ -22,7 +22,7 @@ import Werkstatt, { WerkstattForm, WorkshopMode } from './pages/Werkstatt'
 function WorkshopRoute() { const { id } = useParams(); return <WorkshopMode id={id} /> }
 
 function Gate() {
-  const { session, profile, isVR, isAdmin, signOut } = useAuth()
+  const { session, profile, isVR, isAdmin, isGast, signOut } = useAuth()
   // Öffentliche Puls-Route ohne Login
   const m = window.location.pathname.match(/^\/puls\/([a-f0-9]{12,})$/)
   if (m) return <PulsForm token={m[1]} />
@@ -39,38 +39,39 @@ function Gate() {
       </div>
     </div>
   )
+  const G = (el) => (isGast ? <Navigate to="/gl/kultur" /> : el)   // Gäste: nur Kultur, Puls-Katalog, Werkstatt
   const VR = ({ children }) => (isVR ? children : <Navigate to="/" />)
   const AD = ({ children }) => (isAdmin ? children : <Navigate to="/" />)
   return (
     <Routes>
       <Route path="workshop/:id" element={<WorkshopRoute />} />
       <Route element={<Layout />}>
-        <Route index element={<Dashboard />} />
-        <Route path="meilensteine" element={<Meilensteine />} />
-        <Route path="mein-bereich" element={<MeinBereich />} />
-        <Route path="vr/sitzungen" element={<VR><Sitzungen /></VR>} />
-        <Route path="vr/dokumente" element={<VR><VRDokumente /></VR>} />
-        <Route path="vr/kennzahlen" element={<VR><Kennzahlen /></VR>} />
-        <Route path="vr/risiken" element={<VR><Risiken /></VR>} />
-        <Route path="instrumente/zieltreppe" element={<Zieltreppe />} />
-        <Route path="instrumente/team-canvas" element={<TeamCanvas />} />
-        <Route path="instrumente/nf-canvas" element={<NfCanvas />} />
-        <Route path="instrumente/reviews" element={<Reviews />} />
-        <Route path="instrumente/retros" element={<Retros />} />
-        <Route path="instrumente/12-monate" element={<Weg12 />} />
-        <Route path="strategie" element={<StrategieProzess />} />
-        <Route path="strategie/gesamt" element={<StrategieGesamt />} />
-        <Route path="strategie/geschaefte" element={<StrategieGeschaefte />} />
-        <Route path="strategie/ziele" element={<StrategieZiele />} />
-        <Route path="gl" element={<GLMitglieder />} />
-        <Route path="gl/delegation" element={<Delegation />} />
-        <Route path="gl/dokumente" element={<GLDokumente />} />
+        <Route index element={G(<Dashboard />)} />
+        <Route path="meilensteine" element={G(<Meilensteine />)} />
+        <Route path="mein-bereich" element={G(<MeinBereich />)} />
+        <Route path="vr/sitzungen" element={G(<VR><Sitzungen /></VR>)} />
+        <Route path="vr/dokumente" element={G(<VR><VRDokumente /></VR>)} />
+        <Route path="vr/kennzahlen" element={G(<VR><Kennzahlen /></VR>)} />
+        <Route path="vr/risiken" element={G(<VR><Risiken /></VR>)} />
+        <Route path="instrumente/zieltreppe" element={G(<Zieltreppe />)} />
+        <Route path="instrumente/team-canvas" element={G(<TeamCanvas />)} />
+        <Route path="instrumente/nf-canvas" element={G(<NfCanvas />)} />
+        <Route path="instrumente/reviews" element={G(<Reviews />)} />
+        <Route path="instrumente/retros" element={G(<Retros />)} />
+        <Route path="instrumente/12-monate" element={G(<Weg12 />)} />
+        <Route path="strategie" element={G(<StrategieProzess />)} />
+        <Route path="strategie/gesamt" element={G(<StrategieGesamt />)} />
+        <Route path="strategie/geschaefte" element={G(<StrategieGeschaefte />)} />
+        <Route path="strategie/ziele" element={G(<StrategieZiele />)} />
+        <Route path="gl" element={G(<GLMitglieder />)} />
+        <Route path="gl/delegation" element={G(<Delegation />)} />
+        <Route path="gl/dokumente" element={G(<GLDokumente />)} />
         <Route path="gl/puls" element={<Puls />} />
         <Route path="gl/kultur" element={<Kultur />} />
         <Route path="gl/werkstatt" element={<Werkstatt />} />
-        <Route path="vsop" element={<VR><Vsop /></VR>} />
-        <Route path="admin/mitglieder" element={<AD><Admin /></AD>} />
-        <Route path="*" element={<Navigate to="/" />} />
+        <Route path="vsop" element={G(<VR><Vsop /></VR>)} />
+        <Route path="admin/mitglieder" element={G(<AD><Admin /></AD>)} />
+        <Route path="*" element={<Navigate to={isGast ? "/gl/kultur" : "/"} />} />
       </Route>
     </Routes>
   )

@@ -18,7 +18,7 @@ const KIND_HINT = {
 }
 
 export default function Werkstatt() {
-  const { profile } = useAuth()
+  const { profile, isGast } = useAuth()
   const ws = useTable('ws_sessions', { order: { column: 'created_at', ascending: false } })
   const [sel, setSel] = useState(null)
   const [edit, setEdit] = useState(null)
@@ -34,7 +34,7 @@ export default function Werkstatt() {
     <div>
       <PageHeader eyebrow="Workshop-Bausteine" title="Werkstatt"
         intro="Interaktive Bausteine für Klausur, Werteprozess und Retros: Teilnahme anonym per Link oder QR-Code ohne Login, Resultate sofort als Gesamtbild. Im Workshop-Modus auf dem Beamer zeigen, auf dem Handy mitmachen."
-        actions={<button className="btn-gold" onClick={() => setEdit({ kind: 'voting', status: 'offen', settings: {}, created_by: profile?.id, _points: 3 })}>+ Werkstatt</button>} />
+        actions={!isGast && <button className="btn-gold" onClick={() => setEdit({ kind: 'voting', status: 'offen', settings: {}, created_by: profile?.id, _points: 3 })}>+ Werkstatt</button>} />
       <div className="grid gap-4 lg:grid-cols-3">
         <div className="space-y-3">
           <Card eyebrow="Werkstätten" title="Sessions">
@@ -56,7 +56,7 @@ export default function Werkstatt() {
           </Card>
         </div>
         <div className="lg:col-span-2">
-          {session ? <SessionDetail session={session} onEdit={() => setEdit({ ...session, _points: session.settings?.points ?? session.settings?.values ?? 3 })} onChanged={ws.reload} /> : <Card><Empty>Werkstatt wählen oder anlegen.</Empty></Card>}
+          {session ? <SessionDetail session={session} readOnly={isGast} onEdit={() => setEdit({ ...session, _points: session.settings?.points ?? session.settings?.values ?? 3 })} onChanged={ws.reload} /> : <Card><Empty>Werkstatt wählen oder anlegen.</Empty></Card>}
         </div>
       </div>
       <Modal open={!!edit} title="Werkstatt" onClose={() => setEdit(null)}>
@@ -69,7 +69,7 @@ export default function Werkstatt() {
   )
 }
 
-function SessionDetail({ session, onEdit, onChanged }) {
+function SessionDetail({ session, onEdit, onChanged, readOnly = false }) {
   const items = useTable('ws_items', { order: { column: 'nr' }, filter: (q) => q.eq('session_id', session.id), deps: [session.id] })
   const [res, setRes] = useState(null)
   const [editI, setEditI] = useState(null)
@@ -80,7 +80,7 @@ function SessionDetail({ session, onEdit, onChanged }) {
   const iFields = [{ name: 'nr', label: 'Nr.', type: 'number', half: true }, { name: 'text', label: session.kind === 'geschichten' ? 'Erzählanlass' : 'Option', type: 'text', required: true }, { name: 'hint', label: 'Hinweis', type: 'text' }, { name: 'active', label: 'Aktiv', type: 'checkbox', half: true }]
   return (
     <div className="space-y-4">
-      <Card eyebrow={KINDS[session.kind]} title={session.title} actions={<div className="flex gap-1"><a className="btn-gold text-xs" href={`/workshop/${session.id}`} target="_blank" rel="noreferrer">Workshop-Modus</a><button className="btn-ghost text-xs" onClick={onEdit}>Bearbeiten</button><button className="btn-ghost text-xs" onClick={toggle}>{session.status === 'offen' ? 'Schliessen' : 'Öffnen'}</button></div>}>
+      <Card eyebrow={KINDS[session.kind]} title={session.title} actions={<div className="flex gap-1"><a className="btn-gold text-xs" href={`/workshop/${session.id}`} target="_blank" rel="noreferrer">Workshop-Modus</a>{!readOnly && <><button className="btn-ghost text-xs" onClick={onEdit}>Bearbeiten</button><button className="btn-ghost text-xs" onClick={toggle}>{session.status === 'offen' ? 'Schliessen' : 'Öffnen'}</button></>}</div>}>
         <p className="mb-2 text-sm text-inkSoft">{session.intro}</p>
         <div className="rounded-lg bg-cream p-3 text-sm">
           <div className="eyebrow">Teilnahme-Link (anonym, kein Login)</div>
@@ -88,8 +88,8 @@ function SessionDetail({ session, onEdit, onChanged }) {
         </div>
       </Card>
       {session.kind !== 'wertetarget' && (
-        <Card eyebrow={session.kind === 'geschichten' ? 'Erzählanlässe' : 'Optionen'} title={`${items.rows.filter((i) => i.active).length} aktiv`} actions={<button className="btn-ghost text-xs" onClick={() => setEditI({ session_id: session.id, nr: items.rows.length + 1, active: true })}>+ Eintrag</button>}>
-          {items.rows.map((i) => <button key={i.id} onClick={() => setEditI(i)} className={`block w-full border-b border-sand/70 py-1.5 text-left text-sm hover:bg-cream ${!i.active ? 'opacity-50 line-through' : ''}`}><span className="font-semibold text-goldSoft">{i.nr}.</span> {i.text}{i.hint && <span className="ml-2 text-xs text-inkSoft">{i.hint}</span>}</button>)}
+        <Card eyebrow={session.kind === 'geschichten' ? 'Erzählanlässe' : 'Optionen'} title={`${items.rows.filter((i) => i.active).length} aktiv`} actions={!readOnly && <button className="btn-ghost text-xs" onClick={() => setEditI({ session_id: session.id, nr: items.rows.length + 1, active: true })}>+ Eintrag</button>}>
+          {items.rows.map((i) => <button key={i.id} onClick={() => !readOnly && setEditI(i)} className={`block w-full border-b border-sand/70 py-1.5 text-left text-sm hover:bg-cream ${!i.active ? 'opacity-50 line-through' : ''}`}><span className="font-semibold text-goldSoft">{i.nr}.</span> {i.text}{i.hint && <span className="ml-2 text-xs text-inkSoft">{i.hint}</span>}</button>)}
           {!items.rows.length && <Empty>Noch keine Einträge.</Empty>}
         </Card>
       )}

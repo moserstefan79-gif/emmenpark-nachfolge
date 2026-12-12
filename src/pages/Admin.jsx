@@ -4,7 +4,7 @@ import { supabase } from '../lib/supabase'
 import { useTable } from '../lib/db'
 import { PageHeader, Card, Modal, EntityForm, Table } from '../components/ui'
 
-const ROLES = { admin: 'Admin (alles)', eigentuemer: 'Eigentümer / VRP', vr: 'Verwaltungsrat', gl: 'Geschäftsleitung' }
+const ROLES = { admin: 'Admin (alles)', eigentuemer: 'Eigentümer / VRP', vr: 'Verwaltungsrat', gl: 'Geschäftsleitung', gast: 'Gast (nur Kultur, Puls-Katalog, Werkstatt)' }
 
 export default function Admin() {
   const { reload } = useAuth()

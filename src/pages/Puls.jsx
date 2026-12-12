@@ -12,10 +12,10 @@ const SCALE = ['trifft gar nicht zu', 'trifft eher nicht zu', 'teils-teils', 'tr
 
 /** Pulsbefragung: Katalog (VR + GL gemeinsam), Läufe per anonymem Link, Auswertung ab Schwellenwert */
 export default function Puls() {
-  const { isVR, profile } = useAuth()
+  const { isVR, isGast, profile } = useAuth()
   const templates = useTable('puls_templates', { order: { column: 'created_at' } })
-  const runs = useTable('puls_runs', { order: { column: 'created_at', ascending: false } })
-  const [tab, setTab] = useState('laeufe')
+  const runs = useTable('puls_runs', { order: { column: 'created_at', ascending: false }, enabled: !isGast })
+  const [tab, setTab] = useState(isGast ? 'katalog' : 'laeufe')
   const [sel, setSel] = useState(null)
   const [editRun, setEditRun] = useState(null)
   const tplName = (id) => templates.rows.find((t) => t.id === id)?.title ?? '–'
@@ -34,7 +34,7 @@ export default function Puls() {
     <div>
       <PageHeader eyebrow="Hebel 3 · Frühindikator" title="Pulsbefragung"
         intro="Ein kurzer, anonymer Puls alle paar Wochen: Wie sicher fühlt sich das Team, wie geht es den Leuten, wie klar sind Rollen und Richtung? Den Fragenkatalog bauen VR und GL gemeinsam auf. Antworten sind nie einer Person zuzuordnen; Resultate erscheinen erst ab dem Schwellenwert."
-        actions={<div className="flex rounded-md border border-sand bg-white p-0.5 text-sm">
+        actions={!isGast && <div className="flex rounded-md border border-sand bg-white p-0.5 text-sm">
           {[['laeufe', 'Befragungen'], ['katalog', 'Fragenkatalog']].map(([k, l]) => <button key={k} onClick={() => setTab(k)} className={`rounded px-3 py-1 ${tab === k ? 'bg-forest text-white' : 'text-forest'}`}>{l}</button>)}
         </div>} />
 
@@ -142,7 +142,7 @@ function RunDetail({ run, onEdit, onChanged }) {
 }
 
 function Katalog({ templates }) {
-  const { profile } = useAuth()
+  const { profile, isGast } = useAuth()
   const [sel, setSel] = useState(null)
   const t = templates.rows.find((x) => x.id === sel) ?? templates.rows[0]
   const items = useTable('puls_items', { order: { column: 'nr' }, filter: (q) => q.eq('template_id', t?.id ?? '00000000-0000-0000-0000-000000000000'), deps: [t?.id] })
@@ -167,7 +167,7 @@ function Katalog({ templates }) {
   return (
     <div className="grid gap-4 lg:grid-cols-5">
       <div className="lg:col-span-2 space-y-3">
-        <Card eyebrow="Vorlagen" title="Fragenkataloge" actions={<button className="btn-gold text-xs" onClick={() => setEditT({ active: true, created_by: profile?.id, scale_max: 5 })}>+ Katalog</button>}>
+        <Card eyebrow="Vorlagen" title="Fragenkataloge" actions={!isGast && <button className="btn-gold text-xs" onClick={() => setEditT({ active: true, created_by: profile?.id, scale_max: 5 })}>+ Katalog</button>}>
           {templates.rows.map((x) => (
             <button key={x.id} onClick={() => setSel(x.id)} className={`block w-full border-b border-sand/70 py-2 text-left text-sm hover:bg-cream ${t?.id === x.id ? 'bg-cream' : ''}`}>
               <div className="font-semibold">{x.title} {!x.active && <span className="chip bg-sand">inaktiv</span>}</div><div className="text-xs text-inkSoft line-clamp-2">{x.description}</div>
@@ -186,13 +186,13 @@ function Katalog({ templates }) {
       </div>
       <div className="lg:col-span-3">
         {t ? (
-          <Card eyebrow={`${items.rows.filter((i) => i.active).length} aktive Items · Skala 1–${t.scale_max ?? 5}`} title={t.title} actions={<div className="flex gap-1"><button className="btn-ghost text-xs" onClick={() => setEditT(t)}>Katalog bearbeiten</button><button className="btn-gold text-xs" onClick={() => setEdit({ template_id: t.id, nr: items.rows.length + 1, type: 'scale', category: CATS[0], active: true, reverse: false, followup: t.scale_max === 10 })}>+ Item</button></div>}>
+          <Card eyebrow={`${items.rows.filter((i) => i.active).length} aktive Items · Skala 1–${t.scale_max ?? 5}`} title={t.title} actions={!isGast && <div className="flex gap-1"><button className="btn-ghost text-xs" onClick={() => setEditT(t)}>Katalog bearbeiten</button><button className="btn-gold text-xs" onClick={() => setEdit({ template_id: t.id, nr: items.rows.length + 1, type: 'scale', category: CATS[0], active: true, reverse: false, followup: t.scale_max === 10 })}>+ Item</button></div>}>
             <p className="mb-3 text-sm text-inkSoft">{t.description}</p>
             {CATS.filter((c) => items.rows.some((i) => i.category === c)).map((c) => (
               <div key={c} className="mb-3">
                 <div className="eyebrow">{c}</div>
                 {items.rows.filter((i) => i.category === c).map((i) => (
-                  <button key={i.id} onClick={() => setEdit(i)} className={`block w-full border-b border-sand/70 py-1.5 text-left text-sm hover:bg-cream ${!i.active ? 'opacity-50 line-through' : ''}`}>
+                  <button key={i.id} onClick={() => !isGast && setEdit(i)} className={`block w-full border-b border-sand/70 py-1.5 text-left text-sm hover:bg-cream ${!i.active ? 'opacity-50 line-through' : ''}`}>
                     <span className="font-semibold text-goldSoft">{i.nr}.</span> {i.text}
                     <span className="ml-2 text-xs text-inkSoft">{i.type === 'text' ? 'Freitext' : `Skala 1–${t.scale_max ?? 5}`}{i.reverse ? ' · negativ gepolt' : ''}{i.followup ? ' · Folgefrage' : ''}{i.source ? ' · ' + i.source : ''}</span>
                   </button>

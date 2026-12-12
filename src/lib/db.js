@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { supabase } from './supabase'
 
 /** Lädt eine Tabelle (oder View) und bietet reload/save/remove. */
-export function useTable(table, { select = '*', order = null, filter = null, deps = [] } = {}) {
+export function useTable(table, { select = '*', order = null, filter = null, deps = [], enabled = true } = {}) {
   const [rows, setRows] = useState([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState(null)
@@ -10,6 +10,7 @@ export function useTable(table, { select = '*', order = null, filter = null, dep
   const seq = useRef(0)
   const reload = useCallback(async () => {
     const my = ++seq.current
+    if (!enabled) { setRows([]); setLoading(false); return }
     setLoading(true)
     let q = supabase.from(table).select(select)
     if (filter) q = filter(q)
@@ -18,7 +19,7 @@ export function useTable(table, { select = '*', order = null, filter = null, dep
     if (my !== seq.current) return // ältere Antwort verwerfen
     if (error) { console.error(`[${table}]`, error.message); window.dispatchEvent(new CustomEvent('app-error', { detail: `${table}: ${error.message}` })) }
     setError(error); setRows(data ?? []); setLoading(false)
-  }, [table, select, JSON.stringify(order), ...deps]) // eslint-disable-line
+  }, [table, select, JSON.stringify(order), enabled, ...deps]) // eslint-disable-line
 
   useEffect(() => { reload() }, [reload])
 

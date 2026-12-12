@@ -29,6 +29,7 @@ export function AuthProvider({ children }) {
     isVR: ['admin', 'vr', 'eigentuemer'].includes(role),
     isAdmin: role === 'admin',
     isGL: role === 'gl',
+    isGast: role === 'gast',
     reload: () => loadProfile(session),
     signOut: () => supabase.auth.signOut(),
   }

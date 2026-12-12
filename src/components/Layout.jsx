@@ -4,6 +4,13 @@ import { useAuth } from '../lib/auth'
 import { supabase } from '../lib/supabase'
 import { Modal } from './ui'
 
+const NAV_GAST = [
+  { group: 'Gastzugang', items: [
+    { to: '/gl/kultur', label: 'Kulturfahrplan & Playbook' },
+    { to: '/gl/puls', label: 'Puls-Fragenkataloge' },
+    { to: '/gl/werkstatt', label: 'Werkstatt (Workshops)' },
+  ]},
+]
 const NAV = [
   { group: 'Übersicht', items: [
     { to: '/', label: 'Cockpit', exact: true },
@@ -47,12 +54,12 @@ const NAV = [
 ]
 
 export default function Layout() {
-  const { profile, isVR, isAdmin, signOut } = useAuth()
+  const { profile, isVR, isAdmin, isGast, signOut } = useAuth()
   const [open, setOpen] = useState(false)
   const [err, setErr] = useState(null)
   const [pw, setPw] = useState(false)
   useEffect(() => { const h = (e) => setErr(e.detail); window.addEventListener('app-error', h); return () => window.removeEventListener('app-error', h) }, [])
-  const groups = NAV.filter((g) => (!g.vr || isVR) && (!g.admin || isAdmin))
+  const groups = isGast ? NAV_GAST : NAV.filter((g) => (!g.vr || isVR) && (!g.admin || isAdmin))
 
   return (
     <div className="min-h-screen md:flex">

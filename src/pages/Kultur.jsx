@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { useAuth } from '../lib/auth'
 import { PageHeader, Card } from '../components/ui'
 import { GESPRAECHSREGELN, FRAGEN_DIE_WIRKEN, FEHLER_TYPEN, SELBSTEINSCHAETZUNG } from '../lib/sicherheit'
 
@@ -19,7 +20,7 @@ const H = ({ children }) => <h3 className="mt-5 mb-2 font-serif text-lg font-bol
 const Pp = ({ children }) => <p className="mb-2 text-sm">{children}</p>
 const Ul = ({ items }) => <ul className="mb-2 list-disc space-y-1 pl-5 text-sm">{items.map((x, i) => <li key={i}>{Array.isArray(x) ? <><b>{x[0]}</b> {x[1]}</> : x}</li>)}</ul>
 
-function Kulturfahrplan() {
+function Kulturfahrplan({ gast = false }) {
   return (
     <Card>
       <div className="eyebrow">Kulturfahrplan 2027–2029 · nach Martin Permantier, «Haltung entscheidet» (Vahlen 2019) · eigene Übertragung · Entwurf für Kick-off VR Januar 2027</div>
@@ -39,6 +40,7 @@ function Kulturfahrplan() {
       ]} />
       <Callout label="Merksatz">Reiferegression ist normal: Unter Druck fallen Menschen und Teams in frühere Haltungen zurück – auch ein Inhaber, der im Alltag souverän führt, entscheidet in der Krise wieder allein. Das ist kein Charakterfehler, sondern ein Muster, das man kennen und benennen muss. Die Gesprächsregel «Der Hut wird benannt» ist genau dafür da.</Callout>
 
+      {!gast && <>
       <H>3 Standortbestimmung Emmenpark AG (Hypothese, an der Klausur zu prüfen)</H>
       <T head={['Ebene', 'Heute (Hypothese)', 'Woran man es erkennt']} rows={[
         ['Inhaber – Persönlichkeit und Verhalten', 'Eigenbestimmt-souverän als Gestalter und Innovator; unter Druck Rückfall in impulsive Alleinentscheide', 'Hohe Ideenkraft, kurze Wege, aber Entscheide werden zurückgeholt; GL wartet auf Freigaben'],
@@ -47,6 +49,7 @@ function Kulturfahrplan() {
         ['Strukturen und Prozesse', 'Keine AKV, keine schriftlichen Delegationen, kein Gremium ohne den Inhaber', 'Alles läuft über eine Person; keine Routinen, die Verantwortung verteilen'],
       ]} />
       <Pp>Permantiers Warnung: Wenn eigenbestimmte Arbeitsweisen auf funktionale Strukturen treffen – oder umgekehrt –, stagniert die Organisation und die reiferen Leute gehen. Die Strukturen (AKV, Mandate, Gremien) müssen deshalb gleichzeitig mit der Haltung entwickelt werden, nicht danach.</Pp>
+      </>}
 
       <H>4 Zielhaltung: der nächste Schritt, nicht die höchste Stufe</H>
       <Pp>Ziel für 2027–2029 ist eine eigenbestimmt-souveräne GL-Kultur: Bereichsleitungen, die mitdenken, gestalten und Verantwortung übernehmen wollen – mit Elementen der relativierend-individualistischen Haltung in Dialog und Werten (Retros, Puls, Werteprozess). Für VR und Inhaber gilt der Anspruch der systemisch-autonomen Haltung: Mitarbeitende in allen Haltungen führen können und die «noch»-Perspektive wahren – die GL ist nicht funktional, sie ist es noch.</Pp>
@@ -156,13 +159,14 @@ function Playbook() {
 }
 
 export default function Kultur() {
+  const { isGast } = useAuth()
   const [tab, setTab] = useState('fahrplan')
   return (
     <div>
       <PageHeader eyebrow="Hebel 3 · Kultur" title="Kulturfahrplan & Playbook"
-        intro="Die beiden Grundlagendokumente zur Kulturentwicklung – direkt in der Plattform lesbar. Word-Versionen liegen im Repository unter docs/."
+        intro="Die beiden Grundlagendokumente zur Kulturentwicklung – direkt in der Plattform lesbar."
         actions={<div className="flex rounded-md border border-sand bg-white p-0.5 text-sm">{[['fahrplan', 'Kulturfahrplan 2027–2029'], ['playbook', 'Playbook Sicherheit']].map(([k, l]) => <button key={k} onClick={() => setTab(k)} className={`rounded px-3 py-1 ${tab === k ? 'bg-forest text-white' : ''}`}>{l}</button>)}</div>} />
-      {tab === 'fahrplan' ? <Kulturfahrplan /> : <Playbook />}
+      {tab === 'fahrplan' ? <Kulturfahrplan gast={isGast} /> : <Playbook />}
     </div>
   )
 }
